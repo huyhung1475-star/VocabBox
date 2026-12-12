@@ -1,0 +1,2301 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VocabBox - Quản lý & Học Từ Vựng Thông Minh</title>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-light: #eef2ff;
+      --success: #10b981;
+      --success-light: #d1fae5;
+      --warning: #f59e0b;
+      --warning-light: #fef3c7;
+      --danger: #ef4444;
+      --danger-light: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: all 0.2s ease;
+    }
+    input, textarea, select {
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+      background: #fff;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: var(--primary);
+      cursor: pointer;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+    }
+
+    /* Search Bar */
+    .search-wrapper {
+      position: relative;
+      flex: 1;
+      max-width: 520px;
+      min-width: 240px;
+    }
+    .search-input-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-input-box svg {
+      position: absolute;
+      left: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-input-box input {
+      padding-left: 2.5rem;
+      padding-right: 2.2rem;
+      background: var(--surface-2);
+      border-radius: 999px;
+    }
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      display: none;
+      padding: 2px 6px;
+    }
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      max-height: 420px;
+      overflow-y: auto;
+      z-index: 60;
+      display: none;
+    }
+    .search-dropdown.open { display: block; }
+    .search-header {
+      padding: 0.5rem 0.9rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .search-item {
+      padding: 0.75rem 0.95rem;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover { background: var(--primary-light); }
+    .search-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+    .search-word {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+    }
+    .search-pos {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .search-meaning {
+      font-size: 0.88rem;
+      color: var(--text);
+      margin-bottom: 0.25rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .search-path {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* User Menu */
+    .user-area {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.4rem 0.85rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .user-pill:hover { border-color: var(--primary); }
+    .user-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    /* Layout */
+    .app-container {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .sidebar-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tree-box {
+      margin-bottom: 0.4rem;
+    }
+    .tree-box-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.65rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text);
+      text-align: left;
+    }
+    .tree-box-btn:hover, .tree-box-btn.active {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .tree-box-left {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      overflow: hidden;
+    }
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .tree-trays {
+      padding-left: 1.15rem;
+      margin-top: 0.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+    .tree-tray-btn {
+      width: 100%;
+      text-align: left;
+      padding: 0.38rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tree-tray-btn:hover, .tree-tray-btn.active {
+      background: var(--surface-2);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Main Content */
+    .main {
+      padding: 1.5rem 2rem;
+      overflow-x: hidden;
+    }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .breadcrumb span.link {
+      cursor: pointer;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .breadcrumb span.link:hover { text-decoration: underline; }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .page-title h1 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .page-title p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-top: 0.2rem;
+    }
+    .actions-group {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.58rem 1.05rem;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-secondary:hover { background: var(--surface-2); border-color: #cbd5e1; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { filter: brightness(0.95); }
+    .btn-danger-soft { background: var(--danger-light); color: var(--danger); }
+    .btn-danger-soft:hover { background: #fecaca; }
+    .btn-sm { padding: 0.35rem 0.65rem; font-size: 0.8rem; border-radius: 7px; }
+
+    /* Cards Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 1.15rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+    .card-accent {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+    }
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      cursor: pointer;
+    }
+    .card-title:hover { color: var(--primary); }
+    .card-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      min-height: 2.4em;
+    }
+    .card-meta {
+      display: flex;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .badge-pos { background: var(--primary-light); color: var(--primary); border: none; }
+    .badge-mastered { background: var(--success-light); color: #065f46; border: none; }
+    .badge-learning { background: var(--warning-light); color: #92400e; border: none; }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 0.8rem;
+      gap: 0.4rem;
+    }
+
+    /* Word List */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .filter-tabs {
+      display: flex;
+      gap: 0.4rem;
+      background: var(--surface);
+      padding: 0.25rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .filter-tab {
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .filter-tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .word-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .word-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.2rem;
+      display: grid;
+      grid-template-columns: 1.2fr 2fr auto;
+      gap: 1rem;
+      align-items: center;
+      transition: border-color 0.15s;
+    }
+    .word-row:hover { border-color: #cbd5e1; }
+    .word-main {
+      cursor: pointer;
+    }
+    .word-text {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .word-phonetic {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-left: 0.35rem;
+    }
+    .word-meaning-col {
+      cursor: pointer;
+    }
+    .word-meaning-text {
+      font-size: 0.95rem;
+      white-space: pre-line;
+    }
+    .word-example {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: 0.25rem;
+    }
+    .word-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 3rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .empty-state h3 { color: var(--text); margin-bottom: 0.4rem; }
+    .empty-state p { margin-bottom: 1.2rem; font-size: 0.92rem; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      animation: modalIn 0.18s ease-out;
+    }
+    .modal-lg { max-width: 680px; }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-header {
+      padding: 1.15rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 { font-size: 1.15rem; font-weight: 700; }
+    .modal-close {
+      font-size: 1.35rem;
+      color: var(--text-muted);
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+    }
+    .modal-close:hover { background: var(--surface-2); color: var(--text); }
+    .modal-body { padding: 1.35rem 1.4rem; }
+    .modal-footer {
+      padding: 1rem 1.4rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.65rem;
+    }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+    }
+
+    /* Flashcard 3D */
+    .flashcard-stage {
+      perspective: 1200px;
+      width: 100%;
+      height: 320px;
+      margin: 1rem 0;
+      cursor: pointer;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard-inner.flipped { transform: rotateY(180deg); }
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: var(--shadow);
+      overflow-y: auto;
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, #ffffff, #f5f7ff);
+      border-color: #c7d2fe;
+    }
+    .fc-hint {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .fc-location {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      font-size: 0.75rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .fc-main-word {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 0.4rem;
+    }
+    .fc-phonetic {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+    }
+    .fc-meaning {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: pre-line;
+      margin-bottom: 0.65rem;
+    }
+    .fc-example {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      font-style: italic;
+      max-width: 90%;
+    }
+    .fc-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 0.75rem;
+    }
+    .fc-progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 0.5rem;
+    }
+    .fc-progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    /* Auth Modal Buttons */
+    .auth-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.7rem;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid var(--border);
+      margin-bottom: 0.7rem;
+      background: #fff;
+    }
+    .auth-btn:hover { background: var(--surface-2); }
+    .auth-btn.google { border-color: #cbd5e1; }
+    .auth-btn.facebook { background: #1877f2; color: #fff; border-color: #1877f2; }
+    .auth-btn.facebook:hover { background: #166fe5; }
+    .auth-btn.phone { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .auth-btn.phone:hover { background: #1e293b; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 0.75rem 1.2rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 860px) {
+      .app-container { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 1.2rem 1rem; }
+      .word-row { grid-template-columns: 1fr; gap: 0.5rem; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="brand" onclick="navigateTo('boxes')">
+      <div class="brand-icon">V</div>
+      <span>VocabBox</span>
+    </div>
+
+    <!-- Global Search -->
+    <div class="search-wrapper">
+      <div class="search-input-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="globalSearchInput" placeholder="Tìm kiếm từ, nghĩa, từ đồng âm..." autocomplete="off" />
+        <button class="search-clear" id="searchClearBtn" title="Xóa tìm kiếm">&times;</button>
+      </div>
+      <div class="search-dropdown" id="searchDropdown"></div>
+    </div>
+
+    <!-- Account -->
+    <div class="user-area">
+      <button class="user-pill" id="userAccountBtn" onclick="openAuthModal()">
+        <div class="user-avatar" id="userAvatar">K</div>
+        <span id="userNameLabel">Khách (Thiết bị)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="app-container">
+    <!-- Sidebar Tree -->
+    <aside class="sidebar">
+      <div class="sidebar-title">
+        <span>Cấu trúc Hộp & Khay</span>
+        <button class="btn btn-sm btn-secondary" onclick="openBoxModal()">+ Hộp</button>
+      </div>
+      <div id="sidebarTree"></div>
+    </aside>
+
+    <!-- Workspace -->
+    <main class="main">
+      <div class="breadcrumb" id="breadcrumb"></div>
+      <div class="page-header" id="pageHeader"></div>
+      <div id="mainContent"></div>
+    </main>
+  </div>
+
+  <!-- Box Modal -->
+  <div class="modal-backdrop" id="boxModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="boxModalTitle">Tạo Hộp mới</h2>
+        <button class="modal-close" onclick="closeModal('boxModal')">&times;</button>
+      </div>
+      <form onsubmit="saveBox(event)">
+        <div class="modal-body">
+          <input type="hidden" id="boxIdInput" />
+          <div class="form-group">
+            <label>Tên Hộp (VD: Tiếng Anh, Tiếng Nhật, Chuyên ngành IT...)</label>
+            <input type="text" id="boxNameInput" required placeholder="Nhập tên hộp..." />
+          </div>
+          <div class="form-group">
+            <label>Mô tả ngắn</label>
+            <input type="text" id="boxDescInput" placeholder="Mô tả nội dung của hộp..." />
+          </div>
+          <div class="form-group">
+            <label>Màu nhận diện</label>
+            <input type="color" id="boxColorInput" value="#4f46e5" style="height:42px; padding:4px; width:80px;" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('boxModal')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu Hộp</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tray Modal -->
+  <div class="modal-backdrop" id="trayModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="trayModalTitle">Tạo Khay mới</h2>
+        <button class="modal-close" onclick="closeModal('trayModal')">&times;</button>
+      </div>
+      <form onsubmit="saveTray(event)">
+        <div class="modal-body">
+          <input type="hidden" id="trayIdInput" />
+          <div class="form-group">
+            <label>Thuộc Hộp</label>
+            <select id="trayBoxSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label>Tên Khay (VD: Giao tiếp hàng ngày, Động từ, IELTS...)</label>
+            <input type="text" id="trayNameInput" required placeholder="Nhập tên khay..." />
+          </div>
+          <div class="form-group">
+            <label>Mô tả ngắn</label>
+            <input type="text" id="trayDescInput" placeholder="Chủ đề của khay..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('trayModal')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu Khay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Word Add/Edit Modal -->
+  <div class="modal-backdrop" id="wordModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="wordModalTitle">Thêm từ mới</h2>
+        <button class="modal-close" onclick="closeModal('wordModal')">&times;</button>
+      </div>
+      <form onsubmit="saveWord(event)">
+        <div class="modal-body">
+          <input type="hidden" id="wordIdInput" />
+          <input type="hidden" id="wordOriginBoxInput" />
+          <input type="hidden" id="wordOriginTrayInput" />
+          <div class="form-row">
+            <div class="form-group">
+              <label>Lưu vào Hộp</label>
+              <select id="wordBoxSelect" onchange="populateTraySelectForWordModal()" required></select>
+            </div>
+            <div class="form-group">
+              <label>Lưu vào Khay</label>
+              <select id="wordTraySelect" required></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Từ vựng *</label>
+              <input type="text" id="wordTextInput" required placeholder="VD: bank, run, 食べる..." />
+            </div>
+            <div class="form-group">
+              <label>Phiên âm / Cách đọc</label>
+              <input type="text" id="wordPhoneticInput" placeholder="VD: /bæŋk/, taberu..." />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Loại từ *</label>
+            <select id="wordPosInput">
+              <option value="Danh từ (n)">Danh từ (n)</option>
+              <option value="Động từ (v)">Động từ (v)</option>
+              <option value="Tính từ (adj)">Tính từ (adj)</option>
+              <option value="Trạng từ (adv)">Trạng từ (adv)</option>
+              <option value="Giới từ (prep)">Giới từ (prep)</option>
+              <option value="Liên từ (conj)">Liên từ (conj)</option>
+              <option value="Đại từ (pron)">Đại từ (pron)</option>
+              <option value="Thán từ (interj)">Thán từ (interj)</option>
+              <option value="Cụm từ / Thành ngữ">Cụm từ / Thành ngữ</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nghĩa của từ * (Có thể xuống dòng cho nhiều nghĩa)</label>
+            <textarea id="wordMeaningInput" rows="3" required placeholder="VD: 1. Ngân hàng&#10;2. Kho lưu trữ..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Câu ví dụ</label>
+            <textarea id="wordExampleInput" rows="2" placeholder="VD: I work at a bank."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Ghi chú thêm (Gợi nhớ, từ đồng âm, trái nghĩa...)</label>
+            <input type="text" id="wordNoteInput" placeholder="VD: Đồng âm với 'bank' (bờ sông)" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('wordModal')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu từ vựng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Word Detail Modal -->
+  <div class="modal-backdrop" id="wordDetailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Chi tiết từ vựng</h2>
+        <button class="modal-close" onclick="closeModal('wordDetailModal')">&times;</button>
+      </div>
+      <div class="modal-body" id="wordDetailBody"></div>
+      <div class="modal-footer" id="wordDetailFooter"></div>
+    </div>
+  </div>
+
+  <!-- Flashcard Modal -->
+  <div class="modal-backdrop" id="flashcardModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="fcModalTitle">Ôn tập Lật thẻ</h2>
+        <button class="modal-close" onclick="closeFlashcards()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; font-size:0.88rem; flex-wrap:wrap; gap:0.5rem;">
+          <span id="fcCounter">Thẻ 1 / 10</span>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-sm btn-secondary" onclick="toggleFlashcardDirection()" id="fcDirBtn">Mặt trước: Từ</button>
+            <button class="btn btn-sm btn-secondary" onclick="shuffleFlashcards()">Xáo trộn</button>
+          </div>
+        </div>
+        <div class="fc-progress-bar"><div class="fc-progress-fill" id="fcProgressFill"></div></div>
+
+        <div class="flashcard-stage" onclick="flipFlashcard()">
+          <div class="flashcard-inner" id="fcInner">
+            <div class="flashcard-face" id="fcFront"></div>
+            <div class="flashcard-face flashcard-back" id="fcBack"></div>
+          </div>
+        </div>
+        <p style="text-align:center; font-size:0.8rem; color:var(--text-muted);">
+          Mẹo: Click vào thẻ hoặc nhấn <strong>Space</strong> để lật • Phím <strong>&larr; / &rarr;</strong> để chuyển thẻ
+        </p>
+
+        <div class="fc-controls">
+          <button class="btn btn-secondary" onclick="prevFlashcard()">&larr; Trước</button>
+          <button class="btn" id="fcMasterBtn" onclick="toggleMasterCurrentCard()">Đánh dấu đã thuộc</button>
+          <button class="btn btn-primary" onclick="nextFlashcard()">Tiếp &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Tài khoản & Đồng bộ</h2>
+        <button class="modal-close" onclick="closeModal('authModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="authStatusBox" style="background:var(--surface-2); border:1px solid var(--border); padding:0.9rem; border-radius:10px; margin-bottom:1.1rem;"></div>
+
+        <div id="authProvidersSection">
+          <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:0.9rem;">
+            Đăng nhập để lưu trữ Hộp, Khay và Từ vựng riêng theo tài khoản của bạn:
+          </p>
+
+          <button class="auth-btn google" onclick="loginWithGoogle()">
+            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.18 7.21 24 12 24Z"/><path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.03C.37 7.5 0 8.98 0 10.68c0 1.7.37 3.18 1.03 4.5l4-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.82 1.03 6.82l4 3.14c.98-2.94 3.73-5.21 6.97-5.21Z"/></svg>
+            Đăng nhập bằng Google
+          </button>
+
+          <button class="auth-btn facebook" onclick="loginWithFacebook()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+            Đăng nhập bằng Facebook
+          </button>
+
+          <div style="border-top:1px solid var(--border); margin:1rem 0; padding-top:1rem;">
+            <label style="font-size:0.85rem; font-weight:600; display:block; margin-bottom:0.4rem;">Hoặc đăng nhập bằng Số điện thoại</label>
+            <div style="display:flex; gap:0.5rem;">
+              <input type="tel" id="phoneInput" placeholder="VD: +84901234567 hoặc 0901234567" />
+              <button class="btn btn-primary" style="white-space:nowrap;" onclick="sendPhoneOtp()">Gửi OTP</button>
+            </div>
+            <div id="otpVerifyBox" style="display:none; margin-top:0.65rem; gap:0.5rem;">
+              <input type="text" id="otpCodeInput" placeholder="Nhập mã OTP (Demo: 123456)" />
+              <button class="btn btn-success" style="white-space:nowrap;" onclick="verifyPhoneOtp()">Xác nhận</button>
+            </div>
+            <div id="recaptcha-container" style="margin-top:0.5rem;"></div>
+          </div>
+        </div>
+
+        <div id="authModeNotice" style="font-size:0.78rem; color:var(--text-muted); background:var(--warning-light); padding:0.65rem 0.8rem; border-radius:8px;">
+          Đang chạy chế độ <strong>Lưu trữ cục bộ (Offline/Demo Auth)</strong>. Mỗi tài khoản Google/Facebook/SĐT sẽ được tách biệt kho dữ liệu riêng ngay trên trình duyệt này. Để đồng bộ đám mây thật, hãy điền <code>FIREBASE_CONFIG</code> trong mã nguồn.
+        </div>
+      </div>
+      <div class="modal-footer" id="authModalFooter"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // CẤU HÌNH FIREBASE (TÙY CHỌN ĐỂ CHẠY CLOUD AUTH & FIRESTORE THẬT)
+    // =========================================================================
+    // Để bật đăng nhập Google, Facebook, SĐT thật + lưu Cloud:
+    // 1. Điền thông tin firebaseConfig của bạn vào bên dưới.
+    // 2. Đổi USE_FIREBASE = true.
+    const USE_FIREBASE = true;
+    const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC_aJ4LUkzCkoc61JxRcEv5HWy6L2EAcPg",
+  authDomain: "vocabbox-b9a51.firebaseapp.com",
+  projectId: "vocabbox-b9a51",
+  storageBucket: "vocabbox-b9a51.firebasestorage.app",
+  messagingSenderId: "158725168693",
+  appId: "1:158725168693:web:3a43da70dab14d34965b7c"
+    };
+
+    // =========================================================================
+    // TRẠNG THÁI ỨNG DỤNG
+    // =========================================================================
+    let currentUser = {
+      uid: 'guest',
+      provider: 'guest',
+      name: 'Khách (Thiết bị)',
+      contact: 'Lưu trên thiết bị này'
+    };
+
+    let appData = { boxes: [] };
+    let viewState = {
+      mode: 'boxes', // 'boxes' | 'trays' | 'words'
+      boxId: null,
+      trayId: null,
+      wordFilter: 'all' // 'all' | 'learning' | 'mastered'
+    };
+
+    // Flashcard state
+    let fcState = {
+      cards: [],
+      index: 0,
+      flipped: false,
+      reverse: false, // false = Word -> Meaning, true = Meaning -> Word
+      title: ''
+    };
+
+    // Firebase instances (if enabled)
+    let fbAuth = null;
+    let fbDb = null;
+    let fbConfirmationResult = null;
+    let demoPendingPhone = null;
+
+    // =========================================================================
+    // KHỞI TẠO & LƯU TRỮ
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      setupSearchEvents();
+      setupKeyboardShortcuts();
+
+      if (USE_FIREBASE) {
+        await initFirebaseRuntime();
+      } else {
+        const savedSession = localStorage.getItem('vocabbox_demo_session');
+        if (savedSession) {
+          currentUser = JSON.parse(savedSession);
+        }
+        await loadDataForCurrentUser();
+        render();
+      }
+    });
+
+    function getStorageKey(uid) {
+      return `vocabbox_data_${uid}`;
+    }
+
+    function getSeedData() {
+      return {
+        boxes: [
+          {
+            id: 'box_en',
+            name: 'Tiếng Anh',
+            description: 'Từ vựng tiếng Anh giao tiếp & học thuật',
+            color: '#4f46e5',
+            trays: [
+              {
+                id: 'tray_en_1',
+                name: 'Từ đồng âm & Đa nghĩa',
+                description: 'Thử gõ "bank" hoặc "light" lên thanh tìm kiếm',
+                words: [
+                  {
+                    id: 'w_1',
+                    word: 'bank',
+                    phonetic: '/bæŋk/',
+                    pos: 'Danh từ (n)',
+                    meaning: '1. Ngân hàng\n2. Kho lưu trữ (VD: blood bank)',
+                    example: 'I need to deposit some money at the bank.',
+                    note: 'Từ đồng âm với bank (bờ sông)',
+                    mastered: false,
+                    createdAt: Date.now()
+                  },
+                  {
+                    id: 'w_2',
+                    word: 'bank',
+                    phonetic: '/bæŋk/',
+                    pos: 'Danh từ (n)',
+                    meaning: 'Bờ sông, bờ hồ',
+                    example: 'We had a picnic on the river bank.',
+                    note: 'Từ đồng âm với bank (ngân hàng)',
+                    mastered: true,
+                    createdAt: Date.now() + 1
+                  },
+                  {
+                    id: 'w_3',
+                    word: 'light',
+                    phonetic: '/laɪt/',
+                    pos: 'Danh từ (n)',
+                    meaning: 'Ánh sáng, đèn',
+                    example: 'Please turn on the light.',
+                    note: 'Cùng cách viết với light (nhẹ)',
+                    mastered: false,
+                    createdAt: Date.now() + 2
+                  },
+                  {
+                    id: 'w_4',
+                    word: 'light',
+                    phonetic: '/laɪt/',
+                    pos: 'Tính từ (adj)',
+                    meaning: 'Nhẹ, nhạt (màu sắc)',
+                    example: 'This bag is very light.',
+                    note: 'Trái nghĩa với heavy',
+                    mastered: false,
+                    createdAt: Date.now() + 3
+                  }
+                ]
+              },
+              {
+                id: 'tray_en_2',
+                name: 'Công nghệ thông tin',
+                description: 'Thuật ngữ lập trình thường gặp',
+                words: [
+                  {
+                    id: 'w_5',
+                    word: 'deploy',
+                    phonetic: '/dɪˈplɔɪ/',
+                    pos: 'Động từ (v)',
+                    meaning: 'Triển khai, đưa phần mềm lên máy chủ',
+                    example: 'We will deploy the new update tonight.',
+                    note: '',
+                    mastered: false,
+                    createdAt: Date.now() + 4
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'box_jp',
+            name: 'Tiếng Nhật',
+            description: 'Từ vựng JLPT N5 - N4',
+            color: '#e11d48',
+            trays: [
+              {
+                id: 'tray_jp_1',
+                name: 'Động từ cơ bản',
+                description: 'Các động từ sinh hoạt hằng ngày',
+                words: [
+                  {
+                    id: 'w_6',
+                    word: '食べる (たべる)',
+                    phonetic: 'taberu',
+                    pos: 'Động từ (v)',
+                    meaning: 'Ăn',
+                    example: '朝ごはんを食べます。(Tôi ăn sáng.)',
+                    note: 'Động từ nhóm II',
+                    mastered: false,
+                    createdAt: Date.now() + 5
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    async function loadDataForCurrentUser() {
+      if (USE_FIREBASE && fbDb && currentUser.uid !== 'guest') {
+        try {
+          const docRef = fbDb.collection('users').doc(currentUser.uid);
+          const snap = await docRef.get();
+          if (snap.exists && snap.data().boxes) {
+            appData = { boxes: snap.data().boxes };
+          } else {
+            appData = { boxes: [] };
+          }
+          return;
+        } catch (err) {
+          console.error('Lỗi tải Firestore:', err);
+          showToast('Không thể đồng bộ đám mây, đang dùng bản lưu cục bộ.');
+        }
+      }
+
+      const key = getStorageKey(currentUser.uid);
+      const raw = localStorage.getItem(key);
+      const initFlag = localStorage.getItem('vocabbox_init_' + currentUser.uid);
+
+      if (raw) {
+        appData = JSON.parse(raw);
+      } else if (!initFlag && currentUser.uid === 'guest') {
+        appData = getSeedData();
+        localStorage.setItem('vocabbox_init_' + currentUser.uid, '1');
+        localStorage.setItem(key, JSON.stringify(appData));
+      } else {
+        appData = { boxes: [] };
+      }
+    }
+
+    async function persistData() {
+      const key = getStorageKey(currentUser.uid);
+      localStorage.setItem(key, JSON.stringify(appData));
+      localStorage.setItem('vocabbox_init_' + currentUser.uid, '1');
+
+      if (USE_FIREBASE && fbDb && currentUser.uid !== 'guest') {
+        try {
+          await fbDb.collection('users').doc(currentUser.uid).set({
+            boxes: appData.boxes,
+            updatedAt: new Date().toISOString(),
+            profile: { name: currentUser.name, provider: currentUser.provider }
+          });
+        } catch (err) {
+          console.error('Lỗi lưu Firestore:', err);
+        }
+      }
+    }
+
+    // =========================================================================
+    // ĐĂNG NHẬP (GOOGLE, FACEBOOK, SĐT) & KHÁCH
+    // =========================================================================
+    async function initFirebaseRuntime() {
+      // Nạp động Firebase SDK compat khi bật USE_FIREBASE = true
+      const scripts = [
+        'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+        'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
+        'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
+      ];
+      for (const src of scripts) {
+        await new Promise((res, rej) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = res;
+          s.onerror = rej;
+          document.head.appendChild(s);
+        });
+      }
+      firebase.initializeApp(FIREBASE_CONFIG);
+      fbAuth = firebase.auth();
+      fbDb = firebase.firestore();
+
+      fbAuth.onAuthStateChanged(async (user) => {
+        if (user) {
+          const providerId = user.providerData[0]?.providerId || 'firebase';
+          currentUser = {
+            uid: user.uid,
+            provider: providerId.includes('google') ? 'google' : providerId.includes('facebook') ? 'facebook' : 'phone',
+            name: user.displayName || user.phoneNumber || user.email || 'Người dùng',
+            contact: user.email || user.phoneNumber || ''
+          };
+        } else {
+          currentUser = { uid: 'guest', provider: 'guest', name: 'Khách (Thiết bị)', contact: 'Lưu trên thiết bị này' };
+        }
+        await loadDataForCurrentUser();
+        viewState = { mode: 'boxes', boxId: null, trayId: null, wordFilter: 'all' };
+        render();
+      });
+    }
+
+    function openAuthModal() {
+      updateAuthModalUI();
+      openModal('authModal');
+    }
+
+    function updateAuthModalUI() {
+      const box = document.getElementById('authStatusBox');
+      const footer = document.getElementById('authModalFooter');
+      const notice = document.getElementById('authModeNotice');
+      const providersSection = document.getElementById('authProvidersSection');
+
+      if (USE_FIREBASE) {
+        notice.style.display = 'none';
+      }
+
+      if (currentUser.uid === 'guest') {
+        box.innerHTML = `
+          <div style="font-weight:700; margin-bottom:0.2rem;">Đang dùng chế độ Khách</div>
+          <div style="font-size:0.85rem; color:var(--text-muted);">Mọi Hộp, Khay và Từ vựng hiện được lưu cục bộ trên chính thiết bị này.</div>
+        `;
+        providersSection.style.display = 'block';
+        footer.innerHTML = `<button class="btn btn-secondary" onclick="closeModal('authModal')">Đóng</button>`;
+      } else {
+        const providerNames = { google: 'Google', facebook: 'Facebook', phone: 'Số điện thoại' };
+        box.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-weight:700; color:var(--primary);">${escapeHtml(currentUser.name)}</div>
+              <div style="font-size:0.82rem; color:var(--text-muted);">Đăng nhập qua ${providerNames[currentUser.provider] || 'Tài khoản'} • ${escapeHtml(currentUser.contact)}</div>
+            </div>
+            <span class="badge badge-mastered">Đã kết nối</span>
+          </div>
+        `;
+        providersSection.style.display = 'block';
+        footer.innerHTML = `
+          <button class="btn btn-danger-soft" onclick="logoutAccount()">Đăng xuất (Về Khách)</button>
+          <button class="btn btn-secondary" onclick="closeModal('authModal')">Đóng</button>
+        `;
+      }
+      document.getElementById('otpVerifyBox').style.display = 'none';
+    }
+
+    async function completeAccountSwitch(newUser) {
+      const guestRaw = localStorage.getItem(getStorageKey('guest'));
+      const targetKey = getStorageKey(newUser.uid);
+      const hasTargetLocal = !!localStorage.getItem(targetKey);
+
+      currentUser = newUser;
+      if (!USE_FIREBASE) {
+        localStorage.setItem('vocabbox_demo_session', JSON.stringify(currentUser));
+      }
+
+      await loadDataForCurrentUser();
+
+      // Đề nghị đồng bộ dữ liệu Khách nếu tài khoản mới chưa có dữ liệu
+      if (appData.boxes.length === 0 && guestRaw) {
+        const guestData = JSON.parse(guestRaw);
+        if (guestData.boxes && guestData.boxes.length > 0) {
+          if (confirm('Tài khoản này chưa có từ vựng. Bạn có muốn chuyển toàn bộ dữ liệu từ tài khoản Khách vào tài khoản này không?')) {
+            appData = JSON.parse(JSON.stringify(guestData));
+            await persistData();
+          }
+        }
+      }
+
+      viewState = { mode: 'boxes', boxId: null, trayId: null, wordFilter: 'all' };
+      closeModal('authModal');
+      render();
+      showToast(`Đã đăng nhập: ${currentUser.name}`);
+    }
+
+    async function loginWithGoogle() {
+      if (USE_FIREBASE && fbAuth) {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await fbAuth.signInWithPopup(provider);
+        closeModal('authModal');
+        return;
+      }
+      const email = prompt('Nhập Email Google để mô phỏng đăng nhập:', 'hocvien@gmail.com');
+      if (!email || !email.trim()) return;
+      const cleanEmail = email.trim().toLowerCase();
+      await completeAccountSwitch({
+        uid: 'google_' + btoa(unescape(encodeURIComponent(cleanEmail))).replace(/=/g, ''),
+        provider: 'google',
+        name: cleanEmail.split('@')[0],
+        contact: cleanEmail
+      });
+    }
+
+    async function loginWithFacebook() {
+      if (USE_FIREBASE && fbAuth) {
+        const provider = new firebase.auth.FacebookAuthProvider();
+        await fbAuth.signInWithPopup(provider);
+        closeModal('authModal');
+        return;
+      }
+      const fbName = prompt('Nhập tên / ID Facebook để mô phỏng đăng nhập:', 'Nguyen Van A');
+      if (!fbName || !fbName.trim()) return;
+      const clean = fbName.trim();
+      await completeAccountSwitch({
+        uid: 'fb_' + btoa(unescape(encodeURIComponent(clean.toLowerCase()))).replace(/=/g, ''),
+        provider: 'facebook',
+        name: clean,
+        contact: 'Facebook Account'
+      });
+    }
+
+    async function sendPhoneOtp() {
+      const phone = document.getElementById('phoneInput').value.trim();
+      if (!phone) {
+        showToast('Vui lòng nhập số điện thoại');
+        return;
+      }
+      if (USE_FIREBASE && fbAuth) {
+        try {
+          if (!window.recaptchaVerifier) {
+            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { size: 'normal' });
+          }
+          const formatted = phone.startsWith('+') ? phone : '+84' + phone.replace(/^0/, '');
+          fbConfirmationResult = await fbAuth.signInWithPhoneNumber(formatted, window.recaptchaVerifier);
+          document.getElementById('otpVerifyBox').style.display = 'flex';
+          showToast('Đã gửi mã OTP tới ' + formatted);
+        } catch (err) {
+          alert('Lỗi gửi OTP Firebase: ' + err.message);
+        }
+        return;
+      }
+
+      demoPendingPhone = phone.replace(/\s+/g, '');
+      document.getElementById('otpVerifyBox').style.display = 'flex';
+      showToast('Demo OTP đã gửi! Nhập mã 123456 để xác nhận');
+    }
+
+    async function verifyPhoneOtp() {
+      const code = document.getElementById('otpCodeInput').value.trim();
+      if (!code) return;
+
+      if (USE_FIREBASE && fbConfirmationResult) {
+        try {
+          await fbConfirmationResult.confirm(code);
+          closeModal('authModal');
+        } catch (err) {
+          alert('Mã OTP không đúng: ' + err.message);
+        }
+        return;
+      }
+
+      if (code !== '123456') {
+        showToast('Mã OTP Demo là 123456');
+        return;
+      }
+      await completeAccountSwitch({
+        uid: 'phone_' + demoPendingPhone,
+        provider: 'phone',
+        name: demoPendingPhone,
+        contact: 'SĐT: ' + demoPendingPhone
+      });
+    }
+
+    async function logoutAccount() {
+      if (USE_FIREBASE && fbAuth) {
+        await fbAuth.signOut();
+      } else {
+        localStorage.removeItem('vocabbox_demo_session');
+        currentUser = { uid: 'guest', provider: 'guest', name: 'Khách (Thiết bị)', contact: 'Lưu trên thiết bị này' };
+        await loadDataForCurrentUser();
+        viewState = { mode: 'boxes', boxId: null, trayId: null, wordFilter: 'all' };
+        render();
+      }
+      closeModal('authModal');
+      showToast('Đã chuyển về tài khoản Khách trên thiết bị');
+    }
+
+    // =========================================================================
+    // ĐIỀU HƯỚNG & HIỂN THỊ GIAO DIỆN
+    // =========================================================================
+    function navigateTo(mode, boxId = null, trayId = null) {
+      viewState.mode = mode;
+      viewState.boxId = boxId;
+      viewState.trayId = trayId;
+      viewState.wordFilter = 'all';
+      render();
+    }
+
+    function getCurrentBox() {
+      return appData.boxes.find(b => b.id === viewState.boxId) || null;
+    }
+
+    function getCurrentTray() {
+      const box = getCurrentBox();
+      if (!box) return null;
+      return box.trays.find(t => t.id === viewState.trayId) || null;
+    }
+
+    function countWordsInBox(box) {
+      return box.trays.reduce((sum, t) => sum + t.words.length, 0);
+    }
+
+    function render() {
+      renderUserHeader();
+      renderSidebar();
+      renderBreadcrumb();
+      renderMainWorkspace();
+    }
+
+    function renderUserHeader() {
+      const avatar = document.getElementById('userAvatar');
+      const label = document.getElementById('userNameLabel');
+      avatar.textContent = (currentUser.name || 'K').charAt(0).toUpperCase();
+      label.textContent = currentUser.name;
+    }
+
+    function renderSidebar() {
+      const container = document.getElementById('sidebarTree');
+      if (appData.boxes.length === 0) {
+        container.innerHTML = `<p style="font-size:0.85rem; color:var(--text-muted);">Chưa có Hộp nào. Nhấn "+ Hộp" để tạo.</p>`;
+        return;
+      }
+
+      container.innerHTML = appData.boxes.map(box => {
+        const isBoxActive = viewState.boxId === box.id && viewState.mode === 'trays';
+        const traysHtml = box.trays.map(tray => {
+          const isTrayActive = viewState.trayId === tray.id && viewState.mode === 'words';
+          return `
+            <button class="tree-tray-btn ${isTrayActive ? 'active' : ''}" onclick="navigateTo('words', '${box.id}', '${tray.id}')">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(tray.name)}</span>
+              <span style="font-size:0.75rem; opacity:0.75;">${tray.words.length}</span>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="tree-box">
+            <button class="tree-box-btn ${isBoxActive ? 'active' : ''}" onclick="navigateTo('trays', '${box.id}')">
+              <span class="tree-box-left">
+                <span class="color-dot" style="background:${box.color || '#4f46e5'}"></span>
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(box.name)}</span>
+              </span>
+              <span style="font-size:0.78rem; color:var(--text-muted);">${countWordsInBox(box)}</span>
+            </button>
+            <div class="tree-trays">${traysHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBreadcrumb() {
+      const bc = document.getElementById('breadcrumb');
+      const box = getCurrentBox();
+      const tray = getCurrentTray();
+
+      let html = `<span class="link" onclick="navigateTo('boxes')">Tất cả Hộp</span>`;
+      if (box) {
+        html += ` <span>/</span> <span class="${tray ? 'link' : ''}" onclick="${tray ? `navigateTo('trays', '${box.id}')` : ''}">${escapeHtml(box.name)}</span>`;
+      }
+      if (tray) {
+        html += ` <span>/</span> <span>${escapeHtml(tray.name)}</span>`;
+      }
+      bc.innerHTML = html;
+    }
+
+    function renderMainWorkspace() {
+      const header = document.getElementById('pageHeader');
+      const content = document.getElementById('mainContent');
+
+      // 1. DANH SÁCH HỘP
+      if (viewState.mode === 'boxes') {
+        const totalWords = appData.boxes.reduce((s, b) => s + countWordsInBox(b), 0);
+        header.innerHTML = `
+          <div class="page-title">
+            <h1>Các Hộp từ vựng</h1>
+            <p>Hiện có ${appData.boxes.length} hộp và ${totalWords} từ vựng được lưu trữ</p>
+          </div>
+          <div class="actions-group">
+            <button class="btn btn-secondary" onclick="openWordModal()">+ Nhập từ nhanh</button>
+            <button class="btn btn-primary" onclick="openBoxModal()">+ Tạo Hộp mới</button>
+          </div>
+        `;
+
+        if (appData.boxes.length === 0) {
+          content.innerHTML = `
+            <div class="empty-state">
+              <h3>Chưa có Hộp lưu trữ nào</h3>
+              <p>Hãy tạo Hộp đầu tiên (ví dụ: Tiếng Anh, Tiếng Nhật, Từ chuyên ngành...) để phân loại các khay từ vựng.</p>
+              <button class="btn btn-primary" onclick="openBoxModal()">+ Tạo Hộp đầu tiên</button>
+            </div>
+          `;
+          return;
+        }
+
+        content.innerHTML = `<div class="grid">` + appData.boxes.map(box => {
+          const wCount = countWordsInBox(box);
+          return `
+            <div class="card">
+              <div class="card-accent" style="background:${box.color || '#4f46e5'}"></div>
+              <div>
+                <div class="card-title" onclick="navigateTo('trays', '${box.id}')">${escapeHtml(box.name)}</div>
+                <div class="card-desc">${escapeHtml(box.description || 'Không có mô tả')}</div>
+                <div class="card-meta">
+                  <span class="badge">${box.trays.length} khay</span>
+                  <span class="badge">${wCount} từ</span>
+                </div>
+              </div>
+              <div class="card-footer">
+                <div style="display:flex; gap:0.35rem;">
+                  <button class="btn btn-sm btn-primary" onclick="navigateTo('trays', '${box.id}')">Mở hộp</button>
+                  ${wCount > 0 ? `<button class="btn btn-sm btn-secondary" onclick="openFlashcards('${box.id}')">Lật thẻ</button>` : ''}
+                </div>
+                <div style="display:flex; gap:0.3rem;">
+                  <button class="btn btn-sm btn-secondary" onclick="openBoxModal('${box.id}')">Sửa</button>
+                  <button class="btn btn-sm btn-danger-soft" onclick="deleteBox('${box.id}')">Xóa</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') + `</div>`;
+        return;
+      }
+
+      // 2. DANH SÁCH KHAY TRONG HỘP
+      if (viewState.mode === 'trays') {
+        const box = getCurrentBox();
+        if (!box) { navigateTo('boxes'); return; }
+        const wCount = countWordsInBox(box);
+
+        header.innerHTML = `
+          <div class="page-title">
+            <h1><span class="color-dot" style="width:16px;height:16px;background:${box.color}"></span> ${escapeHtml(box.name)}</h1>
+            <p>${escapeHtml(box.description || 'Chọn một khay bên dưới để xem và học từ vựng')}</p>
+          </div>
+          <div class="actions-group">
+            ${wCount > 0 ? `<button class="btn btn-success" onclick="openFlashcards('${box.id}')">Lật thẻ cả Hộp (${wCount})</button>` : ''}
+            <button class="btn btn-primary" onclick="openTrayModal(null, '${box.id}')">+ Tạo Khay mới</button>
+          </div>
+        `;
+
+        if (box.trays.length === 0) {
+          content.innerHTML = `
+            <div class="empty-state">
+              <h3>Hộp này chưa có Khay nào</h3>
+              <p>Tạo các Khay để chia từ vựng theo chủ đề cụ thể (VD: Giao tiếp, Ngữ pháp, Chủ đề công việc...).</p>
+              <button class="btn btn-primary" onclick="openTrayModal(null, '${box.id}')">+ Tạo Khay đầu tiên</button>
+            </div>
+          `;
+          return;
+        }
+
+        content.innerHTML = `<div class="grid">` + box.trays.map(tray => {
+          const masteredCount = tray.words.filter(w => w.mastered).length;
+          return `
+            <div class="card">
+              <div>
+                <div class="card-title" onclick="navigateTo('words', '${box.id}', '${tray.id}')">${escapeHtml(tray.name)}</div>
+                <div class="card-desc">${escapeHtml(tray.description || 'Chưa có mô tả')}</div>
+                <div class="card-meta">
+                  <span class="badge">${tray.words.length} từ</span>
+                  <span class="badge badge-mastered">${masteredCount} đã thuộc</span>
+                </div>
+              </div>
+              <div class="card-footer">
+                <div style="display:flex; gap:0.35rem;">
+                  <button class="btn btn-sm btn-primary" onclick="navigateTo('words', '${box.id}', '${tray.id}')">Xem từ</button>
+                  ${tray.words.length > 0 ? `<button class="btn btn-sm btn-secondary" onclick="openFlashcards('${box.id}', '${tray.id}')">Lật thẻ</button>` : ''}
+                </div>
+                <div style="display:flex; gap:0.3rem;">
+                  <button class="btn btn-sm btn-secondary" onclick="openTrayModal('${tray.id}', '${box.id}')">Sửa</button>
+                  <button class="btn btn-sm btn-danger-soft" onclick="deleteTray('${box.id}', '${tray.id}')">Xóa</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') + `</div>`;
+        return;
+      }
+
+      // 3. DANH SÁCH TỪ TRONG KHAY
+      if (viewState.mode === 'words') {
+        const box = getCurrentBox();
+        const tray = getCurrentTray();
+        if (!box || !tray) { navigateTo('boxes'); return; }
+
+        header.innerHTML = `
+          <div class="page-title">
+            <h1>${escapeHtml(tray.name)}</h1>
+            <p>Thuộc hộp: <strong>${escapeHtml(box.name)}</strong> • ${tray.words.length} từ vựng</p>
+          </div>
+          <div class="actions-group">
+            ${tray.words.length > 0 ? `<button class="btn btn-success" onclick="openFlashcards('${box.id}', '${tray.id}')">Kiểm tra Lật thẻ (${tray.words.length})</button>` : ''}
+            <button class="btn btn-primary" onclick="openWordModal()">+ Thêm từ mới</button>
+          </div>
+        `;
+
+        if (tray.words.length === 0) {
+          content.innerHTML = `
+            <div class="empty-state">
+              <h3>Khay này chưa có từ vựng nào</h3>
+              <p>Nhấn nút bên dưới để nhập từ, loại từ, nghĩa và ví dụ.</p>
+              <button class="btn btn-primary" onclick="openWordModal()">+ Thêm từ mới</button>
+            </div>
+          `;
+          return;
+        }
+
+        const filtered = tray.words.filter(w => {
+          if (viewState.wordFilter === 'mastered') return w.mastered;
+          if (viewState.wordFilter === 'learning') return !w.mastered;
+          return true;
+        });
+
+        const filterHtml = `
+          <div class="filter-bar">
+            <div class="filter-tabs">
+              <button class="filter-tab ${viewState.wordFilter === 'all' ? 'active' : ''}" onclick="setWordFilter('all')">Tất cả (${tray.words.length})</button>
+              <button class="filter-tab ${viewState.wordFilter === 'learning' ? 'active' : ''}" onclick="setWordFilter('learning')">Cần ôn (${tray.words.filter(w => !w.mastered).length})</button>
+              <button class="filter-tab ${viewState.wordFilter === 'mastered' ? 'active' : ''}" onclick="setWordFilter('mastered')">Đã thuộc (${tray.words.filter(w => w.mastered).length})</button>
+            </div>
+          </div>
+        `;
+
+        const listHtml = filtered.length === 0
+          ? `<div class="empty-state"><p>Không có từ nào trong bộ lọc này.</p></div>`
+          : `<div class="word-list">` + filtered.map(w => `
+              <div class="word-row">
+                <div class="word-main" onclick="openWordDetailModal('${box.id}', '${tray.id}', '${w.id}')">
+                  <div>
+                    <span class="word-text">${escapeHtml(w.word)}</span>
+                    ${w.phonetic ? `<span class="word-phonetic">${escapeHtml(w.phonetic)}</span>` : ''}
+                  </div>
+                  <div style="margin-top:0.35rem; display:flex; gap:0.4rem; flex-wrap:wrap;">
+                    <span class="badge badge-pos">${escapeHtml(w.pos)}</span>
+                    <span class="badge ${w.mastered ? 'badge-mastered' : 'badge-learning'}">${w.mastered ? 'Đã thuộc' : 'Đang học'}</span>
+                  </div>
+                </div>
+                <div class="word-meaning-col" onclick="openWordDetailModal('${box.id}', '${tray.id}', '${w.id}')">
+                  <div class="word-meaning-text">${escapeHtml(w.meaning)}</div>
+                  ${w.example ? `<div class="word-example">"${escapeHtml(w.example)}"</div>` : ''}
+                </div>
+                <div class="word-actions">
+                  <button class="btn btn-sm btn-secondary" onclick="toggleWordMastered('${box.id}', '${tray.id}', '${w.id}')" title="Đổi trạng thái thuộc">
+                    ${w.mastered ? 'Ôn lại' : 'Đã thuộc'}
+                  </button>
+                  <button class="btn btn-sm btn-secondary" onclick="openWordModal('${w.id}', '${box.id}', '${tray.id}')">Sửa</button>
+                  <button class="btn btn-sm btn-danger-soft" onclick="deleteWord('${box.id}', '${tray.id}', '${w.id}')">Xóa</button>
+                </div>
+              </div>
+            `).join('') + `</div>`;
+
+        content.innerHTML = filterHtml + listHtml;
+      }
+    }
+
+    function setWordFilter(f) {
+      viewState.wordFilter = f;
+      renderMainWorkspace();
+    }
+
+    // =========================================================================
+    // CRUD: HỘP, KHAY, TỪ VỰNG
+    // =========================================================================
+    function openBoxModal(boxId = null) {
+      const box = boxId ? appData.boxes.find(b => b.id === boxId) : null;
+      document.getElementById('boxModalTitle').textContent = box ? 'Chỉnh sửa Hộp' : 'Tạo Hộp mới';
+      document.getElementById('boxIdInput').value = box ? box.id : '';
+      document.getElementById('boxNameInput').value = box ? box.name : '';
+      document.getElementById('boxDescInput').value = box ? box.description : '';
+      document.getElementById('boxColorInput').value = box ? box.color : '#4f46e5';
+      openModal('boxModal');
+    }
+
+    async function saveBox(e) {
+      e.preventDefault();
+      const id = document.getElementById('boxIdInput').value;
+      const name = document.getElementById('boxNameInput').value.trim();
+      const description = document.getElementById('boxDescInput').value.trim();
+      const color = document.getElementById('boxColorInput').value;
+
+      if (id) {
+        const box = appData.boxes.find(b => b.id === id);
+        if (box) { box.name = name; box.description = description; box.color = color; }
+        showToast('Đã cập nhật Hộp');
+      } else {
+        appData.boxes.push({
+          id: 'box_' + Date.now(),
+          name, description, color,
+          trays: []
+        });
+        showToast('Đã tạo Hộp mới');
+      }
+      await persistData();
+      closeModal('boxModal');
+      render();
+    }
+
+    async function deleteBox(boxId) {
+      if (!confirm('Xóa Hộp này sẽ xóa toàn bộ Khay và Từ vựng bên trong. Bạn chắc chắn chứ?')) return;
+      appData.boxes = appData.boxes.filter(b => b.id !== boxId);
+      if (viewState.boxId === boxId) viewState = { mode: 'boxes', boxId: null, trayId: null, wordFilter: 'all' };
+      await persistData();
+      render();
+      showToast('Đã xóa Hộp');
+    }
+
+    function openTrayModal(trayId = null, defaultBoxId = null) {
+      const select = document.getElementById('trayBoxSelect');
+      select.innerHTML = appData.boxes.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+      const targetBoxId = defaultBoxId || viewState.boxId || appData.boxes[0]?.id;
+      select.value = targetBoxId;
+
+      const box = appData.boxes.find(b => b.id === targetBoxId);
+      const tray = (trayId && box) ? box.trays.find(t => t.id === trayId) : null;
+
+      document.getElementById('trayModalTitle').textContent = tray ? 'Chỉnh sửa Khay' : 'Tạo Khay mới';
+      document.getElementById('trayIdInput').value = tray ? tray.id : '';
+      document.getElementById('trayNameInput').value = tray ? tray.name : '';
+      document.getElementById('trayDescInput').value = tray ? tray.description : '';
+      select.disabled = !!tray; // Giữ nguyên hộp khi sửa tên khay
+      openModal('trayModal');
+    }
+
+    async function saveTray(e) {
+      e.preventDefault();
+      const id = document.getElementById('trayIdInput').value;
+      const boxId = document.getElementById('trayBoxSelect').value;
+      const name = document.getElementById('trayNameInput').value.trim();
+      const description = document.getElementById('trayDescInput').value.trim();
+
+      const box = appData.boxes.find(b => b.id === boxId);
+      if (!box) return;
+
+      if (id) {
+        const tray = box.trays.find(t => t.id === id);
+        if (tray) { tray.name = name; tray.description = description; }
+        showToast('Đã cập nhật Khay');
+      } else {
+        box.trays.push({
+          id: 'tray_' + Date.now(),
+          name, description,
+          words: []
+        });
+        showToast('Đã tạo Khay mới');
+      }
+      await persistData();
+      closeModal('trayModal');
+      render();
+    }
+
+    async function deleteTray(boxId, trayId) {
+      if (!confirm('Xóa Khay này sẽ xóa toàn bộ từ bên trong. Tiếp tục?')) return;
+      const box = appData.boxes.find(b => b.id === boxId);
+      if (box) box.trays = box.trays.filter(t => t.id !== trayId);
+      if (viewState.trayId === trayId) viewState = { mode: 'trays', boxId, trayId: null, wordFilter: 'all' };
+      await persistData();
+      render();
+      showToast('Đã xóa Khay');
+    }
+
+    function openWordModal(wordId = null, customBoxId = null, customTrayId = null) {
+      if (appData.boxes.length === 0 || appData.boxes.every(b => b.trays.length === 0)) {
+        showToast('Hãy tạo ít nhất 1 Hộp và 1 Khay trước khi thêm từ!');
+        openBoxModal();
+        return;
+      }
+
+      const boxSelect = document.getElementById('wordBoxSelect');
+      boxSelect.innerHTML = appData.boxes
+        .filter(b => b.trays.length > 0)
+        .map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+
+      const targetBoxId = customBoxId || viewState.boxId || boxSelect.options[0].value;
+      if ([...boxSelect.options].some(o => o.value === targetBoxId)) {
+        boxSelect.value = targetBoxId;
+      }
+      populateTraySelectForWordModal(customTrayId || viewState.trayId);
+
+      let wordObj = null;
+      if (wordId) {
+        const b = appData.boxes.find(x => x.id === boxSelect.value);
+        const t = b?.trays.find(x => x.id === document.getElementById('wordTraySelect').value);
+        wordObj = t?.words.find(w => w.id === wordId) || null;
+      }
+
+      document.getElementById('wordModalTitle').textContent = wordObj ? 'Chỉnh sửa từ vựng' : 'Thêm từ vựng mới';
+      document.getElementById('wordIdInput').value = wordObj ? wordObj.id : '';
+      document.getElementById('wordOriginBoxInput').value = wordObj ? boxSelect.value : '';
+      document.getElementById('wordOriginTrayInput').value = wordObj ? document.getElementById('wordTraySelect').value : '';
+      document.getElementById('wordTextInput').value = wordObj ? wordObj.word : '';
+      document.getElementById('wordPhoneticInput').value = wordObj ? (wordObj.phonetic || '') : '';
+      document.getElementById('wordPosInput').value = wordObj ? wordObj.pos : 'Danh từ (n)';
+      document.getElementById('wordMeaningInput').value = wordObj ? wordObj.meaning : '';
+      document.getElementById('wordExampleInput').value = wordObj ? (wordObj.example || '') : '';
+      document.getElementById('wordNoteInput').value = wordObj ? (wordObj.note || '') : '';
+
+      openModal('wordModal');
+      setTimeout(() => document.getElementById('wordTextInput').focus(), 100);
+    }
+
+    function populateTraySelectForWordModal(preferredTrayId = null) {
+      const boxId = document.getElementById('wordBoxSelect').value;
+      const box = appData.boxes.find(b => b.id === boxId);
+      const traySelect = document.getElementById('wordTraySelect');
+      traySelect.innerHTML = (box ? box.trays : []).map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+      if (preferredTrayId && [...traySelect.options].some(o => o.value === preferredTrayId)) {
+        traySelect.value = preferredTrayId;
+      }
+    }
+
+    async function saveWord(e) {
+      e.preventDefault();
+      const id = document.getElementById('wordIdInput').value;
+      const originBoxId = document.getElementById('wordOriginBoxInput').value;
+      const originTrayId = document.getElementById('wordOriginTrayInput').value;
+      const targetBoxId = document.getElementById('wordBoxSelect').value;
+      const targetTrayId = document.getElementById('wordTraySelect').value;
+
+      const payload = {
+        id: id || ('w_' + Date.now()),
+        word: document.getElementById('wordTextInput').value.trim(),
+        phonetic: document.getElementById('wordPhoneticInput').value.trim(),
+        pos: document.getElementById('wordPosInput').value,
+        meaning: document.getElementById('wordMeaningInput').value.trim(),
+        example: document.getElementById('wordExampleInput').value.trim(),
+        note: document.getElementById('wordNoteInput').value.trim(),
+        mastered: false,
+        createdAt: Date.now()
+      };
+
+      const targetBox = appData.boxes.find(b => b.id === targetBoxId);
+      const targetTray = targetBox?.trays.find(t => t.id === targetTrayId);
+      if (!targetTray) return;
+
+      if (id && originBoxId && originTrayId) {
+        const oldBox = appData.boxes.find(b => b.id === originBoxId);
+        const oldTray = oldBox?.trays.find(t => t.id === originTrayId);
+        const oldWord = oldTray?.words.find(w => w.id === id);
+        if (oldWord) {
+          payload.mastered = oldWord.mastered;
+          payload.createdAt = oldWord.createdAt;
+        }
+        if (originBoxId === targetBoxId && originTrayId === targetTrayId) {
+          const idx = targetTray.words.findIndex(w => w.id === id);
+          if (idx > -1) targetTray.words[idx] = payload;
+        } else {
+          if (oldTray) oldTray.words = oldTray.words.filter(w => w.id !== id);
+          targetTray.words.unshift(payload);
+        }
+        showToast('Đã cập nhật từ vựng');
+      } else {
+        targetTray.words.unshift(payload);
+        showToast('Đã thêm từ mới');
+      }
+
+      await persistData();
+      closeModal('wordModal');
+      render();
+    }
+
+    async function deleteWord(boxId, trayId, wordId) {
+      if (!confirm('Bạn muốn xóa từ này?')) return;
+      const box = appData.boxes.find(b => b.id === boxId);
+      const tray = box?.trays.find(t => t.id === trayId);
+      if (tray) tray.words = tray.words.filter(w => w.id !== wordId);
+      await persistData();
+      render();
+      showToast('Đã xóa từ');
+    }
+
+    async function toggleWordMastered(boxId, trayId, wordId) {
+      const box = appData.boxes.find(b => b.id === boxId);
+      const tray = box?.trays.find(t => t.id === trayId);
+      const word = tray?.words.find(w => w.id === wordId);
+      if (word) {
+        word.mastered = !word.mastered;
+        await persistData();
+        render();
+      }
+    }
+
+    // =========================================================================
+    // TÌM KIẾM TỪ (HIỆN NHIỀU TỪ / ĐỒNG ÂM / ĐA NGHĨA & XEM CHI TIẾT)
+    // =========================================================================
+    function setupSearchEvents() {
+      const input = document.getElementById('globalSearchInput');
+      const dropdown = document.getElementById('searchDropdown');
+      const clearBtn = document.getElementById('searchClearBtn');
+
+      input.addEventListener('input', () => {
+        const q = input.value.trim();
+        clearBtn.style.display = q ? 'block' : 'none';
+        performSearch(q);
+      });
+
+      input.addEventListener('focus', () => {
+        if (input.value.trim()) performSearch(input.value.trim());
+      });
+
+      clearBtn.addEventListener('click', () => {
+        input.value = '';
+        clearBtn.style.display = 'none';
+        dropdown.classList.remove('open');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-wrapper')) {
+          dropdown.classList.remove('open');
+        }
+      });
+    }
+
+    function performSearch(query) {
+      const dropdown = document.getElementById('searchDropdown');
+      if (!query) {
+        dropdown.classList.remove('open');
+        return;
+      }
+
+      const q = query.toLowerCase();
+      const matches = [];
+
+      for (const box of appData.boxes) {
+        for (const tray of box.trays) {
+          for (const w of tray.words) {
+            const hay = `${w.word} ${w.meaning} ${w.pos} ${w.phonetic || ''} ${w.note || ''}`.toLowerCase();
+            if (hay.includes(q)) {
+              const exactWord = w.word.toLowerCase() === q ? 2 : (w.word.toLowerCase().startsWith(q) ? 1 : 0);
+              matches.push({ box, tray, word: w, score: exactWord });
+            }
+          }
+        }
+      }
+
+      matches.sort((a, b) => b.score - a.score);
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `<div class="search-header">Không tìm thấy từ nào khớp với "${escapeHtml(query)}"</div>`;
+        dropdown.classList.add('open');
+        return;
+      }
+
+      const uniqueWordForms = new Set(matches.map(m => m.word.word.toLowerCase()));
+      const homonymNote = matches.length > 1 && uniqueWordForms.size === 1
+        ? ` • Có ${matches.length} nghĩa / từ loại khác nhau`
+        : '';
+
+      dropdown.innerHTML = `
+        <div class="search-header">Tìm thấy ${matches.length} kết quả${homonymNote} (Click để xem chi tiết)</div>
+        ${matches.map(m => `
+          <div class="search-item" onclick="selectSearchResult('${m.box.id}', '${m.tray.id}', '${m.word.id}')">
+            <div class="search-item-top">
+              <div>
+                <span class="search-word">${escapeHtml(m.word.word)}</span>
+                ${m.word.phonetic ? `<span style="font-size:0.8rem; color:var(--text-muted); margin-left:4px;">${escapeHtml(m.word.phonetic)}</span>` : ''}
+              </div>
+              <span class="search-pos">${escapeHtml(m.word.pos)}</span>
+            </div>
+            <div class="search-meaning">${escapeHtml(m.word.meaning.replace(/\n/g, ' • '))}</div>
+            <div class="search-path">Hộp: ${escapeHtml(m.box.name)} &rsaquo; Khay: ${escapeHtml(m.tray.name)}</div>
+          </div>
+        `).join('')}
+      `;
+      dropdown.classList.add('open');
+    }
+
+    function selectSearchResult(boxId, trayId, wordId) {
+      document.getElementById('searchDropdown').classList.remove('open');
+      openWordDetailModal(boxId, trayId, wordId);
+    }
+
+    function openWordDetailModal(boxId, trayId, wordId) {
+      const box = appData.boxes.find(b => b.id === boxId);
+      const tray = box?.trays.find(t => t.id === trayId);
+      const w = tray?.words.find(x => x.id === wordId);
+      if (!w) return;
+
+      // Tìm các từ đồng âm khác nếu có
+      const homonyms = [];
+      for (const b of appData.boxes) {
+        for (const t of b.trays) {
+          for (const item of t.words) {
+            if (item.id !== w.id && item.word.trim().toLowerCase() === w.word.trim().toLowerCase()) {
+              homonyms.push({ box: b, tray: t, word: item });
+            }
+          }
+        }
+      }
+
+      document.getElementById('wordDetailBody').innerHTML = `
+        <div style="margin-bottom:0.75rem; font-size:0.82rem; color:var(--text-muted);">
+          Vị trí: <strong style="color:var(--primary); cursor:pointer;" onclick="closeModal('wordDetailModal'); navigateTo('words', '${box.id}', '${tray.id}')">${escapeHtml(box.name)} &rsaquo; ${escapeHtml(tray.name)}</strong>
+        </div>
+        <div style="display:flex; align-items:baseline; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+          <h1 style="font-size:1.8rem; font-weight:800;">${escapeHtml(w.word)}</h1>
+          ${w.phonetic ? `<span style="font-size:1rem; color:var(--text-muted);">${escapeHtml(w.phonetic)}</span>` : ''}
+        </div>
+        <div style="display:flex; gap:0.5rem; margin-bottom:1.1rem;">
+          <span class="badge badge-pos">${escapeHtml(w.pos)}</span>
+          <span class="badge ${w.mastered ? 'badge-mastered' : 'badge-learning'}">${w.mastered ? 'Đã thuộc' : 'Đang học'}</span>
+        </div>
+
+        <div style="background:var(--surface-2); padding:1rem; border-radius:10px; border:1px solid var(--border); margin-bottom:0.9rem;">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.3rem;">Nghĩa</div>
+          <div style="font-size:1.05rem; font-weight:600; white-space:pre-line;">${escapeHtml(w.meaning)}</div>
+        </div>
+
+        ${w.example ? `
+          <div style="margin-bottom:0.9rem;">
+            <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.2rem;">Ví dụ</div>
+            <div style="font-style:italic; color:var(--text);">"${escapeHtml(w.example)}"</div>
+          </div>
+        ` : ''}
+
+        ${w.note ? `
+          <div style="margin-bottom:0.9rem;">
+            <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.2rem;">Ghi chú</div>
+            <div style="font-size:0.92rem;">${escapeHtml(w.note)}</div>
+          </div>
+        ` : ''}
+
+        ${homonyms.length > 0 ? `
+          <div style="border-top:1px solid var(--border); padding-top:0.85rem; margin-top:0.85rem;">
+            <div style="font-size:0.8rem; font-weight:700; color:var(--primary); margin-bottom:0.45rem;">Từ đồng âm / Nghĩa khác cùng từ này:</div>
+            <div style="display:flex; flex-direction:column; gap:0.4rem;">
+              ${homonyms.map(h => `
+                <button style="text-align:left; padding:0.55rem 0.75rem; background:var(--surface-2); border:1px solid var(--border); border-radius:8px;"
+                        onclick="openWordDetailModal('${h.box.id}', '${h.tray.id}', '${h.word.id}')">
+                  <strong>${escapeHtml(h.word.pos)}</strong>: ${escapeHtml(h.word.meaning.replace(/\n/g, ' • '))}
+                  <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(h.box.name)} &rsaquo; ${escapeHtml(h.tray.name)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('wordDetailFooter').innerHTML = `
+        <button class="btn btn-secondary" onclick="closeModal('wordDetailModal'); navigateTo('words', '${box.id}', '${tray.id}')">Đi tới Khay</button>
+        <button class="btn btn-primary" onclick="closeModal('wordDetailModal'); openWordModal('${w.id}', '${box.id}', '${tray.id}')">Chỉnh sửa</button>
+      `;
+
+      openModal('wordDetailModal');
+    }
+
+    // =========================================================================
+    // KIỂM TRA BẰNG HÌNH THỨC LẬT THẺ (FLASHCARDS)
+    // =========================================================================
+    function openFlashcards(boxId, trayId = null) {
+      const box = appData.boxes.find(b => b.id === boxId);
+      if (!box) return;
+
+      let cards = [];
+      let title = '';
+      if (trayId) {
+        const tray = box.trays.find(t => t.id === trayId);
+        if (!tray || tray.words.length === 0) return;
+        title = `Lật thẻ: ${box.name} › ${tray.name}`;
+        cards = tray.words.map(w => ({ boxId: box.id, trayId: tray.id, trayName: tray.name, word: w }));
+      } else {
+        title = `Lật thẻ cả Hộp: ${box.name}`;
+        for (const t of box.trays) {
+          for (const w of t.words) {
+            cards.push({ boxId: box.id, trayId: t.id, trayName: t.name, word: w });
+          }
+        }
+      }
+
+      if (cards.length === 0) {
+        showToast('Chưa có từ vựng để ôn tập');
+        return;
+      }
+
+      fcState = { cards, index: 0, flipped: false, reverse: false, title };
+      document.getElementById('fcModalTitle').textContent = title;
+      document.getElementById('fcDirBtn').textContent = 'Mặt trước: Từ';
+      renderFlashcard();
+      openModal('flashcardModal');
+    }
+
+    function closeFlashcards() {
+      closeModal('flashcardModal');
+      render();
+    }
+
+    function renderFlashcard() {
+      const card = fcState.cards[fcState.index];
+      const w = card.word;
+      const inner = document.getElementById('fcInner');
+      inner.classList.toggle('flipped', fcState.flipped);
+
+      document.getElementById('fcCounter').textContent = `Thẻ ${fcState.index + 1} / ${fcState.cards.length}`;
+      document.getElementById('fcProgressFill').style.width = `${((fcState.index + 1) / fcState.cards.length) * 100}%`;
+
+      const wordSideHtml = `
+        <div class="fc-hint">${fcState.reverse ? 'Mặt sau • Từ vựng' : 'Mặt trước • Click để lật'}</div>
+        <div class="fc-location">${escapeHtml(card.trayName)}</div>
+        <div class="fc-main-word">${escapeHtml(w.word)}</div>
+        ${w.phonetic ? `<div class="fc-phonetic">${escapeHtml(w.phonetic)}</div>` : ''}
+        <span class="badge badge-pos">${escapeHtml(w.pos)}</span>
+      `;
+
+      const meaningSideHtml = `
+        <div class="fc-hint">${fcState.reverse ? 'Mặt trước • Click để lật' : 'Mặt sau • Nghĩa'}</div>
+        <div class="fc-location">${escapeHtml(w.pos)}</div>
+        <div class="fc-meaning">${escapeHtml(w.meaning)}</div>
+        ${w.example ? `<div class="fc-example">"${escapeHtml(w.example)}"</div>` : ''}
+        ${w.note ? `<div style="font-size:0.82rem; color:var(--text-muted); margin-top:0.6rem;">Ghi chú: ${escapeHtml(w.note)}</div>` : ''}
+      `;
+
+      document.getElementById('fcFront').innerHTML = fcState.reverse ? meaningSideHtml : wordSideHtml;
+      document.getElementById('fcBack').innerHTML = fcState.reverse ? wordSideHtml : meaningSideHtml;
+
+      const masterBtn = document.getElementById('fcMasterBtn');
+      if (w.mastered) {
+        masterBtn.className = 'btn btn-success';
+        masterBtn.textContent = '✓ Đã thuộc (Click để bỏ)';
+      } else {
+        masterBtn.className = 'btn btn-secondary';
+        masterBtn.textContent = 'Đánh dấu đã thuộc';
+      }
+    }
+
+    function flipFlashcard() {
+      fcState.flipped = !fcState.flipped;
+      document.getElementById('fcInner').classList.toggle('flipped', fcState.flipped);
+    }
+
+    function nextFlashcard() {
+      fcState.index = (fcState.index + 1) % fcState.cards.length;
+      fcState.flipped = false;
+      renderFlashcard();
+    }
+
+    function prevFlashcard() {
+      fcState.index = (fcState.index - 1 + fcState.cards.length) % fcState.cards.length;
+      fcState.flipped = false;
+      renderFlashcard();
+    }
+
+    function shuffleFlashcards() {
+      for (let i = fcState.cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fcState.cards[i], fcState.cards[j]] = [fcState.cards[j], fcState.cards[i]];
+      }
+      fcState.index = 0;
+      fcState.flipped = false;
+      renderFlashcard();
+      showToast('Đã xáo trộn thứ tự thẻ');
+    }
+
+    function toggleFlashcardDirection() {
+      fcState.reverse = !fcState.reverse;
+      fcState.flipped = false;
+      document.getElementById('fcDirBtn').textContent = fcState.reverse ? 'Mặt trước: Nghĩa' : 'Mặt trước: Từ';
+      renderFlashcard();
+    }
+
+    async function toggleMasterCurrentCard() {
+      const card = fcState.cards[fcState.index];
+      card.word.mastered = !card.word.mastered;
+      await persistData();
+      renderFlashcard();
+    }
+
+    function setupKeyboardShortcuts() {
+      document.addEventListener('keydown', (e) => {
+        const fcOpen = document.getElementById('flashcardModal').classList.contains('open');
+        if (!fcOpen) return;
+        if (e.code === 'Space') { e.preventDefault(); flipFlashcard(); }
+        else if (e.code === 'ArrowRight') { e.preventDefault(); nextFlashcard(); }
+        else if (e.code === 'ArrowLeft') { e.preventDefault(); prevFlashcard(); }
+        else if (e.code === 'Escape') { closeFlashcards(); }
+      });
+    }
+
+    // =========================================================================
+    // TIỆN ÍCH CHUNG
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+  </script>
+</body>
+</html>
